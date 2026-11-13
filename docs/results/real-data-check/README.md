@@ -101,7 +101,7 @@ The notice lists seven works, each with its own estimated cost. TenderShield rea
 |---|---|---|---|---|---|---|---|
 | P1 | Civil works (4 works) | ₹25.06 cr | ₹7.52 cr | 1,119 | 373 | 795 | 2.8 |
 | P2 | Dam-top lighting and electrification | ₹6.51 cr | ₹1.95 cr | 230 | 141 | 162 | 2.4 |
-| P3 | CCTV/fire safety + SCADA/monitoring | ₹15.27 cr | ₹4.58 cr | 259 | 5 | 169 | 0.2 |
+| P3 | CCTV/fire safety + SCADA/monitoring | ₹15.27 cr | ₹4.58 cr | 6 | 5 | 2 | 0.2 |
 
 - **Why P3 stays together:** CCTV and SCADA share an interface/safety dependency ("moderate"). Every other
   pair was weak, so the civil and electrical work can stand alone.
