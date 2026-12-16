@@ -44,6 +44,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     init_db()
     bootstrap_admin()
+    if settings.auth_disabled:
+        log.warning("TS_AUTH_DISABLED=1: sign-in is off and every request acts as a local admin. Local development only.")
     app = FastAPI(
         title="TenderShield Nexus API",
         version="0.1.0",

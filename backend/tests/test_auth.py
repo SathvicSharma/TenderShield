@@ -88,3 +88,23 @@ def test_security_headers():
         r = c.get("/api/health")
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["x-frame-options"] == "DENY"
+
+
+def test_auth_disabled_acts_as_local_admin(monkeypatch):
+    monkeypatch.setenv("TS_AUTH_DISABLED", "1")
+    with _client() as c:
+        assert c.get("/api/tenders").status_code == 200
+        me = c.get("/api/auth/me").json()
+        assert me["role"] == "admin" and me["email"] == "local-dev@tendershield.localhost"
+
+
+def test_auth_disabled_is_refused_in_production(monkeypatch):
+    import pytest
+
+    from app.config import Settings
+
+    monkeypatch.setenv("TS_AUTH_DISABLED", "1")
+    monkeypatch.setenv("TS_ENV", "production")
+    monkeypatch.setenv("TS_AUTH_SECRET", "x" * 40)
+    with pytest.raises(RuntimeError, match="TS_AUTH_DISABLED"):
+        Settings()

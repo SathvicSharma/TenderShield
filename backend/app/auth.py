@@ -36,6 +36,10 @@ RANK = {"viewer": 0, "officer": 1, "admin": 2}
 ALGORITHM = "HS256"
 PUBLIC_PATHS = {"/api/health", "/api/ready", "/api/auth/login"}
 
+# Acts for every request when TS_AUTH_DISABLED=1 (local development only).
+LOCAL_DEV_USER = {"user_id": 0, "email": "local-dev@tendershield.localhost", "name": "Local dev (sign-in off)",
+                  "role": "admin", "active": 1, "created_at": ""}
+
 _current_user: ContextVar[dict | None] = ContextVar("current_user", default=None)
 
 
@@ -158,6 +162,11 @@ async def authenticate(request: Request) -> dict | None:
     """
     if request.method == "OPTIONS" or request.url.path in PUBLIC_PATHS or not request.url.path.startswith("/api"):
         return None
+    if get_settings().auth_disabled:
+        user = dict(LOCAL_DEV_USER)
+        _current_user.set(user)
+        request.state.user = user
+        return user
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:

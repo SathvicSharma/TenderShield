@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { api, hasToken, setToken, UNAUTHORIZED_EVENT, type Role, type User } from "../api/client";
+import { api, setToken, UNAUTHORIZED_EVENT, type Role, type User } from "../api/client";
 
 type AuthState = {
   user: User | null;
@@ -17,12 +17,12 @@ const AuthCtx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [checking, setChecking] = useState(hasToken);
+  const [checking, setChecking] = useState(true);
 
-  // Resume a session that survived a page reload.
+  // Resume a session that survived a page reload. Asked even without a token: when the backend
+  // runs with TS_AUTH_DISABLED=1 (local development) /me answers anyway and sign-in is skipped.
   useEffect(() => {
-    if (!hasToken()) return;
-    api.me().then(setUser, () => setToken(null)).finally(() => setChecking(false));
+    api.me().then(setUser, () => undefined).finally(() => setChecking(false));
   }, []);
 
   const logout = useCallback(() => {

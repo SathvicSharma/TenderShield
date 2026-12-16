@@ -55,6 +55,8 @@ class Settings:
     session_minutes: int = field(default_factory=lambda: int(_env("TS_SESSION_MINUTES", "480")))
     admin_email: str = field(default_factory=lambda: _env("TS_ADMIN_EMAIL", ""))
     admin_password: str = field(default_factory=lambda: _env("TS_ADMIN_PASSWORD", ""))
+    # Local development only: skip sign-in and act as a built-in admin. Refused in production.
+    auth_disabled: bool = field(default_factory=lambda: _env("TS_AUTH_DISABLED", "0").lower() in {"1", "true", "yes"})
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             o.strip()
@@ -66,6 +68,10 @@ class Settings:
     # PostgreSQL in production, e.g. postgresql://user:pass@host:5432/tendershield.
     # Unset means a SQLite file in TS_DATA_DIR (local development and tests).
     database_url: str = field(default_factory=lambda: _env("TS_DATABASE_URL", ""))
+
+    def __post_init__(self) -> None:
+        if self.auth_disabled and self.env == "production":
+            raise RuntimeError("TS_AUTH_DISABLED cannot be used when TS_ENV=production")
 
     @property
     def is_postgres(self) -> bool:
