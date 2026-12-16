@@ -1,5 +1,7 @@
 import {
+  ArrowUpRight,
   Boxes,
+  FileText,
   Fingerprint,
   Gauge,
   LogOut,
@@ -18,12 +20,12 @@ import { useCurrentTender } from "../lib/tender";
 import { NotLoaded } from "./NotLoaded";
 import { Badge, Button } from "./ui";
 
-type NavItem = { to: string; label: string; icon: ReactNode };
+type NavItem = { to: string; label: string; icon: ReactNode; step?: string };
 
 // Primary objective: restructure the procurement so SMEs can compete.
 const PRIMARY: NavItem[] = [
-  { to: "/", label: "Tenders", icon: <Upload size={16} /> },
-  { to: "/restructuring", label: "Restructuring plan", icon: <Boxes size={16} /> },
+  { to: "/", label: "Tenders", icon: <Upload size={16} />, step: "01" },
+  { to: "/restructuring", label: "Restructuring plan", icon: <Boxes size={16} />, step: "02" },
 ];
 
 // Secondary objective: assurance on the bids received.
@@ -36,13 +38,12 @@ const ASSURANCE: NavItem[] = [
   { to: "/integrity", label: "Evidence integrity", icon: <Fingerprint size={16} /> },
 ];
 
-export function BrandMark() {
+export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <svg className="brand__mark" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#005EA2" />
-      <path d="M16 5 7 8.5v6.8c0 5.6 3.8 10.1 9 11.7 5.2-1.6 9-6.1 9-11.7V8.5L16 5Z" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M11.5 15.5h9M16 11v9" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" opacity=".45" />
-      <circle cx="16" cy="15.5" r="2.6" fill="#FFFFFF" />
+    <svg className="brand__mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+      <rect width="32" height="32" rx="8" fill="#1b3a5c" />
+      <path d="M16 6 8.5 9v5.8c0 4.8 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.4 7.5-10.2V9L16 6Z" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="m12.6 15.6 2.5 2.5 4.6-4.9" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -52,10 +53,12 @@ function TenderPicker() {
   const { tid, setTid } = useCurrentTender();
   const navigate = useNavigate();
   return (
+    <div className="tender-switch">
+    <FileText size={15} />
     <select
       className="select"
       aria-label="Current tender"
-      style={{ maxWidth: 360 }}
+      style={{ maxWidth: 380 }}
       value={tid ?? ""}
       onChange={(e) => {
         setTid(e.target.value || null);
@@ -69,6 +72,7 @@ function TenderPicker() {
         </option>
       ))}
     </select>
+    </div>
   );
 }
 
@@ -102,6 +106,8 @@ export function Layout() {
         <span className="nav__count nav__count--alert">{openSignals}</span>
       ) : item.to === "/findings" && findings.data ? (
         <span className="nav__count">{findings.data.length}</span>
+      ) : item.step ? (
+        <span className="nav__step">{item.step}</span>
       ) : (
         <span />
       )}
@@ -111,28 +117,39 @@ export function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
+        <NavLink to="/" className="brand" aria-label="TenderShield home">
           <BrandMark />
           <div>
             <div className="brand__name">TenderShield</div>
-            <div className="brand__tag">Procurement restructuring</div>
+            <div className="brand__tag">Procurement assurance</div>
           </div>
-        </div>
-        <nav className="nav">
-          <div className="nav__label">Restructuring workflow</div>
+        </NavLink>
+        <nav className="nav" aria-label="Workspace">
+          <div className="nav__label">Restructure</div>
           {PRIMARY.map(link)}
-          <div className="nav__label" style={{ marginTop: 14 }}>Bid assurance</div>
+          <div className="nav__label" style={{ marginTop: 10 }}>Assure the bids</div>
           {ASSURANCE.map(link)}
         </nav>
+        <div className="sidebar__foot">
+          <div className="sidebar__card">
+            <strong><span className="chain-pulse" />Evidence anchored</strong>
+            Snapshots are fingerprinted and committed to MST Testnet, so any later edit shows.
+          </div>
+          <a className="nav__link" href="/product" target="_blank" rel="noreferrer">
+            <ArrowUpRight size={16} />
+            <span>Product overview</span>
+            <span />
+          </a>
+        </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
           <div className="topbar__tender">
-            {tender.data ? (
-              <Badge tone="outline">{tender.data.status.replace(/_/g, " ").toLowerCase()}</Badge>
-            ) : null}
             <TenderPicker />
+            {tender.data ? (
+              <Badge tone="brand" dot>{tender.data.status.replace(/_/g, " ").toLowerCase()}</Badge>
+            ) : null}
           </div>
           <div className="topbar__spacer" />
           <UserMenu />

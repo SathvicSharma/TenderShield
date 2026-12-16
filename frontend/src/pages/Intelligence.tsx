@@ -55,7 +55,7 @@ export function Intelligence() {
 
       <div className="grid grid--side-main">
         <Card title="Bidder pairs, most similar first" icon={<ListOrdered size={15} />} flush>
-          <div className="pair-list">
+          <div className="pair-list pair-list--scroll">
             {ranked.map((p) => {
               const v = p.document_similarity;
               return (
@@ -80,6 +80,7 @@ export function Intelligence() {
         </Card>
 
         <Card
+          className="sticky-side"
           title={`${alias(pair[0])} ↔ ${alias(pair[1])}`}
           icon={<FileSearch size={15} />}
           actions={

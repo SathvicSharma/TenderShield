@@ -9,6 +9,9 @@ export const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s`
 export const shortHash = (h: string | null | undefined, n = 6) =>
   h ? `${h.slice(0, n).toUpperCase()}…${h.slice(-n).toUpperCase()}` : "—";
 
+/** An address or transaction hash as 0x1234…abcd, case kept. */
+export const shortAddr = (h: string | null | undefined, n = 6) => (h ? `${h.slice(0, n)}…${h.slice(-4)}` : "—");
+
 export const fmtDateTime = (iso: string | null | undefined) => {
   if (!iso) return "—";
   const d = new Date(iso);

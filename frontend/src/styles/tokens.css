@@ -1,83 +1,99 @@
 /*
- * TenderShield Nexus design tokens.
+ * TenderShield design tokens.
  *
- * Mandated palette (light theme only, no dark variant):
- *   --c-primary  #005EA2  primary actions, links, brand
- *   --c-white    #FFFFFF  surfaces
- *   --c-ink      #1B1B1B  text and chrome
- *   --c-base     #F0F0F0  page background, subtle fills
- *   --c-alert    #B50909  errors, high-severity signals
- *
- * Every other token is one of these five, or a color-mix() tint of them, so the
- * whole interface stays inside the palette.
+ * Restrained and institutional: cool neutral greys, one deep navy for brand and actions, and a
+ * fixed set of muted status hues (red, amber, blue, green, slate) used only for evidence states.
+ * Colour carries meaning, never decoration. No violet anywhere.
  */
 :root {
-  --c-primary: #005ea2;
+  /* Raw palette */
   --c-white: #ffffff;
-  --c-ink: #1b1b1b;
-  --c-base: #f0f0f0;
-  --c-alert: #b50909;
+  --c-ink: #101828;
+  --c-navy: #1b3a5c;
+  --c-navy-600: #24507d;
+  --c-navy-50: #eef3f8;
+  --c-red: #b42318;
+  --c-amber: #b54708;
+  --c-blue: #175cd3;
+  --c-green: #067647;
+  --c-slate: #475467;
 
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Kept for components that still name the old palette roles. */
+  --c-primary: var(--c-navy);
+  --c-base: #f5f6f8;
+  --c-alert: var(--c-red);
+  --c-night: #0f1b2a;
+  --c-saffron: var(--c-amber);
+
+  --font-sans: "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Surfaces */
-  --bg: var(--c-base);
+  --bg: #f5f6f8;
   --surface: var(--c-white);
-  --surface-2: color-mix(in srgb, var(--c-base) 45%, var(--c-white));
-  --surface-3: var(--c-base);
-  --chrome: var(--c-ink);
-  --chrome-2: color-mix(in srgb, var(--c-ink) 85%, var(--c-white));
+  --surface-2: #f9fafb;
+  --surface-3: #eef0f3;
+  --chrome: var(--c-white);
+  --chrome-2: #f2f4f7;
 
   /* Ink */
   --ink: var(--c-ink);
-  --ink-2: var(--c-ink);
-  --ink-3: color-mix(in srgb, var(--c-ink) 72%, var(--c-white));
+  --ink-2: #344054;
+  --ink-3: #667085;
   --ink-inverse: var(--c-white);
 
   /* Lines */
-  --line: color-mix(in srgb, var(--c-ink) 12%, var(--c-base));
-  --line-strong: color-mix(in srgb, var(--c-ink) 25%, var(--c-base));
+  --line: #e4e7ec;
+  --line-strong: #d0d5dd;
 
   /* Brand + interaction */
-  --brand: var(--c-primary);
-  --brand-soft: color-mix(in srgb, var(--c-primary) 10%, var(--c-white));
-  --accent: var(--c-primary);
-  --accent-soft: color-mix(in srgb, var(--c-primary) 10%, var(--c-white));
-  --focus: var(--c-primary);
+  --brand: var(--c-navy);
+  --brand-2: var(--c-navy-600);
+  --brand-soft: var(--c-navy-50);
+  --accent: var(--c-navy-600);
+  --accent-soft: var(--c-navy-50);
+  --saffron: var(--c-amber);
+  --saffron-soft: #fef6ee;
+  --focus: #2e6fb0;
 
-  /* Evidence / status semantics, expressed in palette colours */
-  --high: var(--c-alert);
-  --high-soft: color-mix(in srgb, var(--c-alert) 10%, var(--c-white));
-  --medium: color-mix(in srgb, var(--c-alert) 65%, var(--c-ink));
-  --medium-soft: color-mix(in srgb, var(--c-alert) 6%, var(--c-base));
-  --low: var(--c-primary);
-  --low-soft: color-mix(in srgb, var(--c-primary) 8%, var(--c-white));
-  --pass: var(--c-primary);
-  --pass-soft: color-mix(in srgb, var(--c-primary) 10%, var(--c-white));
-  --fail: var(--c-alert);
-  --fail-soft: color-mix(in srgb, var(--c-alert) 10%, var(--c-white));
-  --unknown: var(--c-ink);
-  --unknown-soft: var(--c-base);
-  --na: color-mix(in srgb, var(--c-ink) 60%, var(--c-white));
-  --na-soft: var(--c-base);
+  /* Evidence / status semantics: one hue each */
+  --high: var(--c-red);
+  --high-soft: #fef3f2;
+  --medium: var(--c-amber);
+  --medium-soft: #fffaeb;
+  --low: var(--c-blue);
+  --low-soft: #eff8ff;
+  --pass: var(--c-green);
+  --pass-soft: #ecfdf3;
+  --fail: var(--c-red);
+  --fail-soft: #fef3f2;
+  --unknown: var(--c-slate);
+  --unknown-soft: #f2f4f7;
+  --na: #98a2b3;
+  --na-soft: #f9fafb;
 
   /* Evidence families */
-  --fam-corporate: var(--c-primary);
-  --fam-behavioural: var(--c-alert);
-  --fam-document: var(--c-ink);
-  --fam-model: color-mix(in srgb, var(--c-primary) 55%, var(--c-ink));
+  --fam-corporate: var(--c-navy-600);
+  --fam-behavioural: var(--c-red);
+  --fam-document: var(--c-slate);
+  --fam-model: var(--c-amber);
 
   /* Geometry */
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 8px;
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--c-ink) 8%, transparent);
-  --shadow: 0 4px 16px -6px color-mix(in srgb, var(--c-ink) 18%, transparent);
-  --shadow-lg: 0 20px 50px -20px color-mix(in srgb, var(--c-ink) 35%, transparent);
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 12px 24px -6px rgb(16 24 40 / 0.1), 0 4px 8px -4px rgb(16 24 40 / 0.05);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --sidebar-w: 248px;
-  --side-col: 400px;
-  --gutter: 28px;
+  --side-col: 380px;
+  --gutter: 32px;
   color-scheme: light;
 }

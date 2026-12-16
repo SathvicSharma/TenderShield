@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ExternalLink, FileText, Info, Loader2, X, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, ExternalLink, FileText, Info, Loader2, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { api, openAuthed } from "../api/client";
@@ -30,6 +30,7 @@ export function Card({
   actions,
   children,
   flush,
+  center,
   className = "",
 }: {
   title?: ReactNode;
@@ -37,6 +38,7 @@ export function Card({
   actions?: ReactNode;
   children: ReactNode;
   flush?: boolean;
+  center?: boolean;
   className?: string;
 }) {
   return (
@@ -50,7 +52,7 @@ export function Card({
           {actions && <div className="row">{actions}</div>}
         </header>
       )}
-      <div className={`card__body${flush ? " card__body--flush" : ""}`}>{children}</div>
+      <div className={`card__body${flush ? " card__body--flush" : ""}${center ? " card__body--center" : ""}`}>{children}</div>
     </section>
   );
 }
@@ -163,6 +165,30 @@ export function DocLink({ documentId, page, label }: { documentId: string; page?
       {page ? ` · p.${page}` : ""}
       <ExternalLink size={11} />
     </a>
+  );
+}
+
+/** A long hash shown as head…tail, with the full value on hover and a copy button. */
+export function HashText({ value, head = 10, tail = 8, tone }: { value: string; head?: number; tail?: number; tone?: "fail" }) {
+  const [copied, setCopied] = useState(false);
+  const short = value.length > head + tail + 1 ? `${value.slice(0, head)}…${value.slice(-tail)}` : value;
+  return (
+    <span className={`hashtext${tone ? ` hashtext--${tone}` : ""}`} title={value}>
+      <code>{short}</code>
+      <button
+        type="button"
+        className="hashtext__copy"
+        aria-label="Copy hash"
+        onClick={() => {
+          navigator.clipboard?.writeText(value).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1400);
+          });
+        }}
+      >
+        {copied ? <Check size={13} /> : <Copy size={13} />}
+      </button>
+    </span>
   );
 }
 

@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  Check,
+  ChevronRight,
   Copy,
+  History,
+  Layers3,
   Download,
   FileWarning,
   Fingerprint,
@@ -20,64 +24,26 @@ import type { Snapshot, Verification } from "../api/types";
 import { MST_TESTNET_EXPLORER, TENDERSHIELD_CONTRACT_ADDRESS } from "../blockchain/config";
 import { commitEvidenceToBlockchain, connectWallet, contractConfigured, getEvidence, walletError, type EvidenceRecord } from "../blockchain/wallet";
 import { ErrorCard, NotLoaded } from "../components/NotLoaded";
-import { Badge, Button, Callout, Card, LoadingBlock, openDoc, PageHead, useToast } from "../components/ui";
-import { fmtDateTime, humanize, shortHash } from "../lib/format";
+import { EvidenceStack, type Layer } from "../components/EvidenceStack";
+import { Badge, Button, Callout, Card, HashText, LoadingBlock, openDoc, PageHead, useToast } from "../components/ui";
+import { fmtDateTime, humanize, shortAddr, shortHash } from "../lib/format";
 import { isNotLoaded, useHealth, useTid, useAuditLog, useSnapshots, useTender } from "../lib/hooks";
 
-function Seal({ result, snapshot, chain, chainChecked }: { result: Verification | null; snapshot: Snapshot | null; chain: EvidenceRecord | null; chainChecked: boolean }) {
+type SealState = "idle" | "ok" | "bad" | "empty";
+
+function sealState(result: Verification | null, snapshot: Snapshot | null, chain: EvidenceRecord | null): { state: SealState; chainMatch: boolean } {
   const chainMatch = !!result && !!chain && chain.caseId === snapshot?.snapshot_id && chain.tenderId === snapshot?.tender_id && chain.evidenceHash.toLowerCase() === `0x${result.current_hash}`.toLowerCase() && chain.evidenceHash.toLowerCase() === `0x${snapshot?.bundle_hash}`.toLowerCase() && (!snapshot?.chain_payload || chain.auditHeadHash.toLowerCase() === `0x${snapshot.chain_payload.audit_head_hash}`.toLowerCase());
-  const state = !result ? "idle" : chain && !chainMatch ? "bad" : !result.match ? "bad" : chainMatch ? "ok" : "idle";
-  const Icon = state === "ok" ? ShieldCheck : state === "bad" ? ShieldX : Lock;
-  return (
-    <div className={`seal seal--${state}`} key={result?.verified_at ?? "idle"}>
-      <div className="seal__icon">
-        <Icon size={44} strokeWidth={1.6} />
-      </div>
-      <div className="stack stack--sm" style={{ minWidth: 0 }}>
-        <span className="section-label">{result ? `Checked ${fmtDateTime(result.verified_at)}` : snapshot ? "Evidence snapshot finalised" : "No evidence snapshot yet"}</span>
-        <span className="seal__status" style={{ color: state === "ok" ? "var(--pass)" : state === "bad" ? "var(--fail)" : "var(--ink)" }}>
-          {state === "ok" ? "✓ Blockchain integrity verified" : state === "bad" ? "✗ Integrity mismatch" : result?.match ? chainChecked ? "Backend hash verified · awaiting blockchain commitment" : "Backend hash verified · blockchain unavailable" : snapshot ? "Ready to verify" : "Finalise evidence to seal it"}
-        </span>
-        {snapshot && (
-          <div className="hash-compare">
-            <span className="muted" style={{ fontSize: 12 }}>
-              Committed hash
-            </span>
-            <span className="hash">{result?.committed_hash ?? snapshot.bundle_hash}</span>
-            {result && (
-              <>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Current hash
-                </span>
-                <span className={`hash${result.match ? "" : " hash--mismatch"}`}>{result.current_hash}</span>
-              </>
-            )}
-          </div>
-        )}
-        {result && !result.match && (
-          <div className="stack stack--sm" style={{ marginTop: 8 }}>
-            {result.changed_documents.map((d) => (
-              <div key={d.document_id} className="callout callout--danger" style={{ alignItems: "center" }}>
-                <FileWarning size={16} />
-                <div>
-                  <b>{d.filename}</b> changed since commitment
-                  <div className="mono" style={{ fontSize: 11 }}>
-                    {shortHash(d.committed_sha256)} → {shortHash(d.current_sha256)}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {result.changed_components.length > 0 && (
-              <span className="muted" style={{ fontSize: 12 }}>
-                Changed components: {result.changed_components.join(", ")}
-              </span>
-            )}
-          </div>
-        )}
-        {result && <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{result.note}</p>}
-      </div>
-    </div>
-  );
+  if (!snapshot) return { state: "empty", chainMatch };
+  const state: SealState = !result ? "idle" : chain && !chainMatch ? "bad" : !result.match ? "bad" : chainMatch ? "ok" : "idle";
+  return { state, chainMatch };
+}
+
+function statusText(state: SealState, result: Verification | null, chainChecked: boolean) {
+  if (state === "empty") return "No evidence snapshot yet";
+  if (state === "ok") return "Integrity verified on MST Testnet";
+  if (state === "bad") return "Integrity mismatch";
+  if (result?.match) return chainChecked ? "Backend hash verified, awaiting chain commitment" : "Backend hash verified, chain not reachable";
+  return "Sealed and ready to verify";
 }
 
 export function Integrity() {
@@ -217,12 +183,20 @@ export function Integrity() {
     { done: !!result && !!chain && result.match && chain.evidenceHash.toLowerCase() === `0x${result.current_hash}`.toLowerCase(), title: "Verify at any later time", body: "Compare the current backend hash with the immutable MST Testnet record." },
   ];
 
+  const { state } = sealState(result, current, chain);
+  const layers: Layer[] = Object.keys(current?.component_hashes ?? { rulebook: 1, compliance: 1, documents: 1, findings: 1, audit_trail: 1 }).map((k) => ({
+    key: k,
+    label: humanize(k),
+    state: result ? (result.changed_components.includes(k) ? "changed" : "intact") : undefined,
+  }));
+  const doneCount = steps.filter((s) => s.done).length;
+
   return (
     <>
       <PageHead
-        eyebrow="Evidence commitment + verification"
+        eyebrow="Evidence commitment and verification"
         title="Evidence integrity"
-        sub="Sensitive documents stay off-chain. Only the fingerprint of the finalised evidence state is committed, so any later change to a document, finding or decision is detectable."
+        sub="Documents stay off-chain. Only the fingerprint of the finalised evidence is committed, so any later change to a document, finding or decision shows."
         actions={
           <a className="btn" href={api.dossierUrl(TID)} onClick={openDoc} target="_blank" rel="noreferrer">
             <Download size={15} /> Dossier data (JSON)
@@ -230,185 +204,254 @@ export function Integrity() {
         }
       />
 
-      <div className="grid grid--main-side">
-        <div className="stack" style={{ gap: 18 }}>
-          <Seal result={result} snapshot={current} chain={chain} chainChecked={chainChecked} />
-
-          <div className="row">
-            <Button variant="primary" size="lg" icon={<Fingerprint size={16} />} disabled={!current} loading={verify.isPending || chainBusy} onClick={verifyIntegrity}>
+      <section className={`card integrity-hero integrity-hero--${state}`}>
+        <EvidenceStack layers={layers} status={state} />
+        <div className="integrity-hero__body">
+          <span className="section-label">
+            {result ? `Checked ${fmtDateTime(result.verified_at)}` : current ? "Evidence snapshot" : "Step 2 seals the evidence"}
+          </span>
+          <h2 className="integrity-hero__status">
+            {state === "ok" ? <ShieldCheck size={22} /> : state === "bad" ? <ShieldX size={22} /> : <Lock size={20} />}
+            {statusText(state, result, chainChecked)}
+          </h2>
+          {current && (
+            <dl className="kv integrity-hero__kv">
+              <dt>Snapshot</dt>
+              <dd className="mono">{current.snapshot_id}</dd>
+              <dt>Sealed</dt>
+              <dd>{fmtDateTime(current.created_at)}</dd>
+              <dt>Committed hash</dt>
+              <dd><HashText value={result?.committed_hash ?? current.bundle_hash} head={16} tail={10} /></dd>
+              {result && (
+                <>
+                  <dt>Current hash</dt>
+                  <dd><HashText value={result.current_hash} head={16} tail={10} tone={result.match ? undefined : "fail"} /></dd>
+                </>
+              )}
+            </dl>
+          )}
+          {result && !result.match && result.changed_documents.map((d) => (
+            <Callout key={d.document_id} tone="danger">
+              <b>{d.filename}</b> changed since commitment{" "}
+              <span className="mono" style={{ fontSize: 11 }}>{shortHash(d.committed_sha256)} → {shortHash(d.current_sha256)}</span>
+            </Callout>
+          ))}
+          <div className="row" style={{ marginTop: 4 }}>
+            <Button variant="brand" icon={<Fingerprint size={16} />} disabled={!current} loading={verify.isPending || chainBusy} onClick={verifyIntegrity}>
               Verify integrity
             </Button>
-            {current && (
-              <span className="muted" style={{ fontSize: 13 }}>
-                Snapshot <span className="mono">{current.snapshot_id}</span> · {fmtDateTime(current.created_at)}
-              </span>
-            )}
+            {result && <span className="muted" style={{ fontSize: 12.5 }}>{result.note}</span>}
           </div>
           {verify.isError && <Callout tone="danger">Verification failed: {String(verify.error)}</Callout>}
           {chainError && <Callout tone="danger">MST Testnet read failed: {chainError}</Callout>}
-
-          {health.data?.demo_enabled && (
-          <Card title="Tamper demonstration" icon={<FileWarning size={15} />}>
-            <div className="stack">
-              <p className="dim" style={{ fontSize: 13 }}>
-                Simulate someone altering a stored evidence file after commitment (outside the normal workflow). Then verify.
-              </p>
-              <div className="row" style={{ flexWrap: "nowrap" }}>
-                <select className="select" value={doc} onChange={(e) => setDoc(e.target.value)}>
-                  {docs.map((d) => (
-                    <option key={d.document_id} value={d.document_id}>
-                      {d.filename}
-                    </option>
-                  ))}
-                </select>
-                <Button variant="danger" icon={<FileWarning size={15} />} loading={tamper.isPending} onClick={() => tamper.mutate()}>
-                  Modify document
-                </Button>
-                <Button icon={<RotateCcw size={15} />} loading={restore.isPending} onClick={() => restore.mutate()}>
-                  Restore
-                </Button>
-              </div>
-              <Callout>
-                Blockchain proves the committed evidence is unchanged. It does not prove the original documents were truthful or that a detected pattern was illegal.
-              </Callout>
-            </div>
-          </Card>
-          )}
-
-          {current?.component_hashes && (
-            <Card title="Evidence bundle" icon={<Stamp size={15} />} flush>
-              <table className="table">
-                <tbody>
-                  {Object.entries(current.component_hashes).map(([k, v]) => (
-                    <tr key={k}>
-                      <td style={{ width: 160 }}>{humanize(k)}</td>
-                      <td className="hash" style={{ fontSize: 11.5 }}>
-                        {v}
-                      </td>
-                      <td style={{ width: 90 }}>
-                        {result && (result.changed_components.includes(k) ? <Badge tone="fail">changed</Badge> : <Badge tone="pass">intact</Badge>)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          )}
         </div>
+      </section>
 
-        <div className="stack" style={{ gap: 18 }}>
-          <Card title="Blockchain auditor" icon={<Wallet size={15} />}>
-            <div className="stack stack--sm">
-              <span className="muted" style={{ fontSize: 12 }}>Network · MST Testnet (91562037)</span>
-              <span className="muted" style={{ fontSize: 12 }}>Wallet · <span className="mono">{wallet || "Not connected"}</span></span>
-              {!contractConfigured() && <Callout>Deploy the contract to MST Testnet, set <span className="mono">VITE_TENDERSHIELD_CONTRACT_ADDRESS</span> in frontend/.env.local, then restart the frontend.</Callout>}
-              <div className="row">
-                <Button icon={<Wallet size={15} />} loading={walletBusy} onClick={connect}>Connect BridgeKey</Button>
-              </div>
-              {payload && <>
-                <div className="field">
-                  <label htmlFor="dossier-hash">Dossier PDF SHA-256 (optional)</label>
-                  <input id="dossier-hash" className="input mono" value={dossierHash} onChange={(e) => setDossierHash(e.target.value.trim())} placeholder="64 hex characters; empty means no PDF" />
-                </div>
-                <Button variant="brand" disabled={!wallet || !contractConfigured() || !!chain} loading={commitStage !== "idle"} onClick={commit}>
-                  {commitStage === "wallet" ? "Waiting for BridgeKey" : commitStage === "pending" ? "Transaction pending" : chain ? "Already committed" : "Commit evidence"}
-                </Button>
-              </>}
-              {walletMessage && <Callout tone="danger">
-                <span>{walletMessage}</span>
-                {walletMessage.includes("wallet provider") || walletMessage.includes("BridgeKey was not found") ? (
-                  <span> Get the <a href="https://chromewebstore.google.com/detail/bridgekey/bfjojdcfenehemjgjlepdjomkpginlkg" target="_blank" rel="noreferrer">BridgeKey Chrome extension</a>, then reopen this page in Chrome.</span>
-                ) : null}
-              </Callout>}
-              {chain && <>
-                <Badge tone="pass">Evidence committed</Badge>
-                <span className="muted" style={{ fontSize: 12 }}>Auditor · <span className="mono">{chain.auditor}</span></span>
-                <span className="muted" style={{ fontSize: 12 }}>Recorded · {fmtDateTime(new Date(Number(chain.recordedAt) * 1000).toISOString())}</span>
-                <span className="muted" style={{ fontSize: 12 }}>Evidence hash · <span className="hash">{chain.evidenceHash}</span></span>
-              </>}
-              {txHash && <a className="row mono" href={`${MST_TESTNET_EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ fontSize: 12, overflowWrap: "anywhere" }}><ExternalLink size={13} /> Transaction {txHash}</a>}
-              {wallet && <a href="https://faucet.mstblockchain.com/" target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>Fund this auditor wallet with testnet MSTC if it needs transaction gas.</a>}
-              {contractConfigured() && <a className="row mono" href={`${MST_TESTNET_EXPLORER}/address/${TENDERSHIELD_CONTRACT_ADDRESS}`} target="_blank" rel="noreferrer" style={{ fontSize: 12, overflowWrap: "anywhere" }}><ExternalLink size={13} /> Contract {TENDERSHIELD_CONTRACT_ADDRESS}</a>}
+      <ol className="progress-steps" aria-label={`Commitment workflow, ${doneCount} of ${steps.length} done`}>
+        {steps.map((s, i) => (
+          <li key={s.title} className={s.done ? "is-done" : undefined}>
+            <span className="progress-steps__num">{s.done ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
+            <div>
+              <b>{s.title}</b>
+              <p>{s.body}</p>
             </div>
-          </Card>
-          <Card title="Commitment workflow" icon={<Lock size={15} />}>
-            <div className="step-list">
-              {steps.map((s, i) => (
-                <div key={s.title} className="step-list__item">
-                  <span className={`step-list__num${s.done ? " done" : ""}`}>{i + 1}</span>
-                  <div>
-                    <b style={{ fontSize: 13 }}>{s.title}</b>
-                    <p className="muted" style={{ fontSize: 12.5 }}>
-                      {s.body}
-                    </p>
-                  </div>
-                </div>
-              ))}
+          </li>
+        ))}
+      </ol>
+
+      <div className="grid grid--2 grid--equal">
+        <Card title="Seal the evidence" icon={<Stamp size={15} />} actions={<span className="muted" style={{ fontSize: 12 }}>Steps 1–2</span>}>
+          <div className="stack">
+            <p className="dim" style={{ fontSize: 13 }}>
+              Freezes the rulebook, compliance results, findings, audit trail and document fingerprints into one SHA-256
+              snapshot. {dispositions} auditor disposition{dispositions === 1 ? "" : "s"} recorded so far.
+            </p>
+            <div className="field">
+              <label htmlFor="fin-auditor">Finalising auditor</label>
+              <input id="fin-auditor" className="input" value={auditor} onChange={(e) => setAuditor(e.target.value)} placeholder="Full name" />
             </div>
-            <hr className="divider" style={{ margin: "14px 0" }} />
-            <div className="stack stack--sm">
-              <div className="field">
-                <label htmlFor="fin-auditor">Finalising auditor</label>
-                <input id="fin-auditor" className="input" value={auditor} onChange={(e) => setAuditor(e.target.value)} placeholder="Your name" />
-              </div>
+            <div>
               <Button variant="brand" icon={<Stamp size={15} />} disabled={!auditor.trim()} loading={finalize.isPending} onClick={() => finalize.mutate()}>
-                Finalise &amp; seal evidence
+                Finalise and seal
               </Button>
-              {finalize.isError && <Callout tone="danger">{String(finalize.error)}</Callout>}
             </div>
-          </Card>
+            {finalize.isError && <Callout tone="danger">{String(finalize.error)}</Callout>}
+          </div>
+        </Card>
 
-          {payload && (
-            <Card
-              title="On-chain payload"
-              icon={<Link2 size={15} />}
-              actions={
-                <Button size="sm" icon={<Copy size={13} />} onClick={() => navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).then(() => toast("Chain payload copied"))}>
-                  Copy
-                </Button>
-              }
-            >
-              <pre className="code" style={{ margin: 0, fontSize: 11.5, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
-                {JSON.stringify(payload, null, 2)}
-              </pre>
-            </Card>
-          )}
-
-          <Card title="Audit chain" actions={audit.data && <Badge tone={audit.data.chain.valid ? "pass" : "fail"}>{audit.data.chain.valid ? "valid" : "broken"}</Badge>}>
-            <div className="stack stack--sm">
-              {audit.data?.entries.slice(-6).reverse().map((e) => (
-                <div key={e.entry_id} className="row row--between" style={{ fontSize: 12.5 }}>
-                  <span>
-                    <span className="mono muted">#{e.entry_id}</span> {humanize(e.action)}
-                  </span>
-                  <span className="mono muted">{e.entry_hash.slice(0, 10)}…</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          {snapshots.data && snapshots.data.length > 1 && (
-            <Card title="Snapshots">
-              <div className="stack stack--sm">
-                {snapshots.data.map((s) => (
-                  <button
-                    key={s.snapshot_id}
-                    className={`btn btn--sm${current?.snapshot_id === s.snapshot_id ? " btn--primary" : ""}`}
-                    style={{ justifyContent: "space-between" }}
-                    onClick={() => {
-                      setCurrent(s);
-                      setResult(null);
-                    }}
-                  >
-                    <span className="mono">{s.snapshot_id}</span>
-                    <span className="mono">{shortHash(s.bundle_hash, 4)}</span>
-                  </button>
-                ))}
+        <Card title="Commit on MST Testnet" icon={<Wallet size={15} />} actions={<span className="muted" style={{ fontSize: 12 }}>Step 3</span>}>
+          <div className="stack">
+            <dl className="kv">
+              <dt>Network</dt>
+              <dd>MST Testnet (91562037)</dd>
+              <dt>Wallet</dt>
+              <dd className="mono">{wallet ? shortAddr(wallet, 6) : "Not connected"}</dd>
+              {contractConfigured() && (
+                <>
+                  <dt>Contract</dt>
+                  <dd>
+                    <a className="mono" href={`${MST_TESTNET_EXPLORER}/address/${TENDERSHIELD_CONTRACT_ADDRESS}`} target="_blank" rel="noreferrer">
+                      {shortAddr(TENDERSHIELD_CONTRACT_ADDRESS, 6)} <ExternalLink size={11} />
+                    </a>
+                  </dd>
+                </>
+              )}
+              {chain && (
+                <>
+                  <dt>Recorded</dt>
+                  <dd>{fmtDateTime(new Date(Number(chain.recordedAt) * 1000).toISOString())}</dd>
+                  <dt>Auditor</dt>
+                  <dd className="mono">{shortAddr(chain.auditor, 6)}</dd>
+                </>
+              )}
+              {txHash && (
+                <>
+                  <dt>Transaction</dt>
+                  <dd>
+                    <a className="mono" href={`${MST_TESTNET_EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer">
+                      {shortAddr(txHash, 6)} <ExternalLink size={11} />
+                    </a>
+                  </dd>
+                </>
+              )}
+            </dl>
+            {!contractConfigured() && <Callout>Deploy the contract to MST Testnet, set <span className="mono">VITE_TENDERSHIELD_CONTRACT_ADDRESS</span> in frontend/.env.local, then restart the frontend.</Callout>}
+            {payload && !chain && (
+              <div className="field">
+                <label htmlFor="dossier-hash">Dossier PDF SHA-256 (optional)</label>
+                <input id="dossier-hash" className="input mono" value={dossierHash} onChange={(e) => setDossierHash(e.target.value.trim())} placeholder="64 hex characters, or leave empty" />
               </div>
-            </Card>
-          )}
-        </div>
+            )}
+            <div className="row">
+              {chain ? (
+                <Badge tone="pass" dot>Evidence committed</Badge>
+              ) : wallet ? (
+                <Button variant="brand" disabled={!contractConfigured() || !payload} loading={commitStage !== "idle"} onClick={commit}>
+                  {commitStage === "wallet" ? "Waiting for BridgeKey" : commitStage === "pending" ? "Transaction pending" : "Commit evidence"}
+                </Button>
+              ) : (
+                <Button icon={<Wallet size={15} />} loading={walletBusy} onClick={connect}>Connect BridgeKey</Button>
+              )}
+              {wallet && !chain && (
+                <a href="https://faucet.mstblockchain.com/" target="_blank" rel="noreferrer" style={{ fontSize: 12.5 }}>Get testnet gas</a>
+              )}
+            </div>
+            {walletMessage && <Callout tone="danger">
+              <span>{walletMessage}</span>
+              {walletMessage.includes("wallet provider") || walletMessage.includes("BridgeKey was not found") ? (
+                <span> Get the <a href="https://chromewebstore.google.com/detail/bridgekey/bfjojdcfenehemjgjlepdjomkpginlkg" target="_blank" rel="noreferrer">BridgeKey Chrome extension</a>, then reopen this page in Chrome.</span>
+              ) : null}
+            </Callout>}
+          </div>
+        </Card>
       </div>
+
+      <div className="grid grid--2 grid--equal">
+        <Card title="Evidence bundle" icon={<Layers3 size={15} />} flush>
+          {current?.component_hashes ? (
+            <table className="table">
+              <tbody>
+                {Object.entries(current.component_hashes).map(([k, v]) => (
+                  <tr key={k}>
+                    <td style={{ fontWeight: 500 }}>{humanize(k)}</td>
+                    <td><HashText value={v} /></td>
+                    <td style={{ textAlign: "right", width: 90 }}>
+                      {result && (result.changed_components.includes(k) ? <Badge tone="fail">changed</Badge> : <Badge tone="pass">intact</Badge>)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="card__body muted" style={{ fontSize: 13 }}>Seal the evidence to fingerprint its components.</div>
+          )}
+        </Card>
+
+        <Card
+          title="Audit chain"
+          icon={<History size={15} />}
+          flush
+          actions={audit.data && <Badge tone={audit.data.chain.valid ? "pass" : "fail"} dot>{audit.data.chain.valid ? "Chain valid" : "Chain broken"}</Badge>}
+        >
+          <table className="table">
+            <tbody>
+              {audit.data?.entries.slice(-6).reverse().map((e) => (
+                <tr key={e.entry_id}>
+                  <td className="mono muted" style={{ width: 48 }}>#{e.entry_id}</td>
+                  <td style={{ fontWeight: 500 }}>{humanize(e.action)}</td>
+                  <td style={{ textAlign: "right" }}><code className="mono muted">{e.entry_hash.slice(0, 12)}…</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+
+      {snapshots.data && snapshots.data.length > 1 && (
+        <Card title="Snapshots" icon={<Fingerprint size={15} />}>
+          <div className="row">
+            {snapshots.data.map((s) => (
+              <button
+                key={s.snapshot_id}
+                className={`btn btn--sm${current?.snapshot_id === s.snapshot_id ? " btn--primary" : ""}`}
+                onClick={() => {
+                  setCurrent(s);
+                  setResult(null);
+                }}
+              >
+                <span className="mono">{s.snapshot_id}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {payload && (
+        <details className="disclosure">
+          <summary>
+            <ChevronRight size={14} className="disclosure__chev" />
+            <Link2 size={14} /> On-chain payload
+            <span style={{ marginLeft: "auto" }} onClick={(e) => e.preventDefault()}>
+              <Button size="sm" icon={<Copy size={13} />} onClick={() => navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).then(() => toast("Chain payload copied"))}>
+                Copy
+              </Button>
+            </span>
+          </summary>
+          <div className="disclosure__body">
+            <pre className="code" style={{ margin: 0, fontSize: 12, whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+              {JSON.stringify(payload, null, 2)}
+            </pre>
+          </div>
+        </details>
+      )}
+
+      {health.data?.demo_enabled && (
+        <Card title="Tamper demonstration" icon={<FileWarning size={15} />}>
+          <div className="stack">
+            <p className="dim" style={{ fontSize: 13 }}>
+              Simulate someone altering a stored evidence file after commitment, then verify.
+            </p>
+            <div className="row" style={{ flexWrap: "nowrap" }}>
+              <select className="select" value={doc} onChange={(e) => setDoc(e.target.value)}>
+                {docs.map((d) => (
+                  <option key={d.document_id} value={d.document_id}>
+                    {d.filename}
+                  </option>
+                ))}
+              </select>
+              <Button variant="danger" icon={<FileWarning size={15} />} loading={tamper.isPending} onClick={() => tamper.mutate()}>
+                Modify document
+              </Button>
+              <Button icon={<RotateCcw size={15} />} loading={restore.isPending} onClick={() => restore.mutate()}>
+                Restore
+              </Button>
+            </div>
+            <Callout>
+              The chain proves the committed evidence is unchanged. It does not prove the original documents were truthful or that a detected pattern was illegal.
+            </Callout>
+          </div>
+        </Card>
+      )}
     </>
   );
 }

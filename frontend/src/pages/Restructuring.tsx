@@ -4,9 +4,10 @@ import { useRef } from "react";
 
 import { api, openAuthed } from "../api/client";
 import type { RestructuringPlan, Scenario } from "../api/types";
+import { DependencyMap } from "../components/charts";
 import { ErrorCard } from "../components/NotLoaded";
 import { Badge, Button, Callout, Card, EmptyState, LoadingBlock, PageHead, StatTile, useToast } from "../components/ui";
-import { fmtCr, fmtDateTime } from "../lib/format";
+import { fmtCr, fmtDateTime, shortTitle } from "../lib/format";
 import { useAuth } from "../lib/auth";
 import { isNotLoaded, useTender, useTid } from "../lib/hooks";
 
@@ -149,15 +150,11 @@ function PlanView({ plan, tid }: { plan: RestructuringPlan; tid: string }) {
         <StatTile icon={<TableProperties size={14} />} label="Recommended packages" value={rec.packages.length}
           hint={`${rec.packages.filter((p) => p.sme_size_accessible).length} sized for SMEs`} />
         <StatTile icon={<Users size={14} />} label="Market awards in scope" value={plan.market_scope.awards_in_scope.toLocaleString()}
-          hint={plan.market_scope.sources.length ? `${plan.market_scope.sources.length} source(s)` : "No market data loaded"} />
+          hint={plan.market_scope.sources.length ? `${plan.market_scope.sources.length} source(s)` : "Past awards matched to this scope"} />
         <StatTile icon={<Link2 size={14} />} label="Relationships to review" value={plan.relationships.requires_review}
           accent={plan.relationships.requires_review ? "var(--high)" : undefined}
           hint={`${plan.relationships.screened_suppliers} shortlisted suppliers screened`} />
       </div>
-
-      {plan.data_quality.filter((d) => d.level === "WARNING").map((d) => (
-        <Callout key={d.issue} tone="warn"><b>{d.issue}.</b> {d.fix}.</Callout>
-      ))}
 
       <Card title="Recommended packages" icon={<Boxes size={15} />} flush>
         <div className="table-scroll"><table className="table">
@@ -193,10 +190,23 @@ function PlanView({ plan, tid }: { plan: RestructuringPlan; tid: string }) {
         </table></div>
       </Card>
 
-      <div className="grid grid--main-side">
+      <div className="grid grid--2 grid--equal">
+        <Card title="Dependency map" icon={<GitBranch size={15} />} center>
+          <DependencyMap
+            nodes={plan.components.map((c) => ({ id: c.component_id, label: c.label, value: c.value_inr_cr }))}
+            edges={plan.dependency_graph.edges}
+            groups={rec.keep_integrated.map((g) => g.components)}
+          />
+          <div className="depmap-legend">
+            <span><i /> Strong: keep together</span>
+            <span><i style={{ borderColor: "var(--brand-2)", borderTopWidth: 2 }} /> Moderate</span>
+            <span><i style={{ borderColor: "var(--line-strong)", borderTopStyle: "dashed", borderTopWidth: 2 }} /> Weak</span>
+            <span>Circle size follows value</span>
+          </div>
+        </Card>
         <Card title="Technical dependencies" icon={<GitBranch size={15} />} flush>
           {rec.keep_integrated.length > 0 && (
-            <div className="card__body stack" style={{ gap: 8 }}>
+            <div className="card__body stack" style={{ gap: 8, borderBottom: "1px solid var(--line)" }}>
               {rec.keep_integrated.map((g) => (
                 <div key={g.components.join("+")}>
                   <b>Keep integrated:</b> {g.labels.join(" + ")}
@@ -222,28 +232,28 @@ function PlanView({ plan, tid }: { plan: RestructuringPlan; tid: string }) {
             </tbody>
           </table></div>
         </Card>
-
-        <Card title="Supplier relationships requiring review" icon={<Link2 size={15} />}>
-          {review.length === 0 ? (
-            <p className="dim" style={{ fontSize: 13 }}>No shortlisted supplier pairs crossed the review threshold.</p>
-          ) : (
-            <div className="stack" style={{ gap: 10 }}>
-              {review.slice(0, 12).map((e) => (
-                <div key={`${e.a}-${e.b}`}>
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>{e.a_name ?? e.a} · {e.b_name ?? e.b}</div>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {e.types.join(", ")} · score {e.review_score.toFixed(2)}
-                  </div>
-                  {e.alternative_explanations.length > 0 && (
-                    <div className="dim" style={{ fontSize: 12 }}>Could also be: {e.alternative_explanations.join("; ")}</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          <p className="dim" style={{ fontSize: 12, marginTop: 10 }}>{plan.relationships.note}</p>
-        </Card>
       </div>
+
+      <Card title="Supplier relationships requiring review" icon={<Link2 size={15} />}>
+        {review.length === 0 ? (
+          <p className="dim" style={{ fontSize: 13 }}>No shortlisted supplier pairs crossed the review threshold.</p>
+        ) : (
+          <div className="stack" style={{ gap: 10 }}>
+            {review.slice(0, 12).map((e) => (
+              <div key={`${e.a}-${e.b}`}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{e.a_name ?? e.a} · {e.b_name ?? e.b}</div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {e.types.join(", ")} · score {e.review_score.toFixed(2)}
+                </div>
+                {e.alternative_explanations.length > 0 && (
+                  <div className="dim" style={{ fontSize: 12 }}>Could also be: {e.alternative_explanations.join("; ")}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="dim" style={{ fontSize: 12, marginTop: 10 }}>{plan.relationships.note}</p>
+      </Card>
 
       <ScenarioTable plan={plan} />
 
@@ -294,7 +304,7 @@ export function Restructuring() {
     <>
       <PageHead
         eyebrow={`Tender ${tid} · Restructuring`}
-        title={tender.data?.title ?? tid}
+        title={tender.data ? shortTitle(tender.data.title) : tid}
         sub="Which parts of this tender can be procured separately so that small and medium enterprises can compete, and which must stay together."
       />
       {can("officer") && <Inputs tid={tid} hasPlan={!!plan.data} />}

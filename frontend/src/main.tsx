@@ -1,7 +1,4 @@
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-sans/700.css";
+import "@fontsource-variable/inter-tight";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./styles/app.css";
@@ -26,6 +23,7 @@ import { Login } from "./pages/Login";
 
 // Cytoscape is the heaviest dependency; load it only when the graph page opens.
 const GraphPage = lazy(() => import("./pages/Graph").then((m) => ({ default: m.GraphPage })));
+const ProductPage = lazy(() => import("./pages/Product").then((m) => ({ default: m.ProductPage })));
 const IntegrityPage = lazy(() => import("./pages/Integrity").then((m) => ({ default: m.Integrity })));
 
 const queryClient = new QueryClient({
@@ -73,6 +71,14 @@ const router = createBrowserRouter([
 
 function App() {
   const { user, checking } = useAuth();
+  // The product page is public: it renders before, and regardless of, the session check.
+  if (window.location.pathname === "/product") {
+    return (
+      <Suspense fallback={null}>
+        <ProductPage />
+      </Suspense>
+    );
+  }
   if (checking) return <LoadingBlock rows={6} />;
   if (!user) return <Login />;
   return <RouterProvider router={router} />;

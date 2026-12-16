@@ -83,7 +83,7 @@ function style(): cytoscape.StylesheetJson {
         shape: "round-rectangle",
         width: 58,
         height: 34,
-        "background-color": cssVar("--chrome"),
+        "background-color": cssVar("--brand"),
         color: "#ffffff",
         "text-valign": "center",
         "text-margin-y": 0,
@@ -245,7 +245,7 @@ export function GraphPage() {
         <div className="stack">
           <div className="row row--between">
             <div className="graph-legend">
-              <span><span className="graph-legend__shape" style={{ background: "var(--chrome)", borderRadius: 3, outline: "1px solid var(--line-strong)" }} />Vendor</span>
+              <span><span className="graph-legend__shape" style={{ background: "var(--brand)", borderRadius: 3 }} />Vendor</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-corporate)", borderRadius: "50%" }} />Director</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-document)", transform: "rotate(45deg) scale(.8)" }} />Address</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-behavioural)", height: 4 }} />Co-bidding</span>
