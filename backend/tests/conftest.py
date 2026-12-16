@@ -5,6 +5,8 @@ import tempfile
 os.environ["TS_DATA_DIR"] = tempfile.mkdtemp(prefix="tendershield-test-")
 os.environ["TS_EXTRACTOR"] = "pattern"
 os.environ["TS_ENABLE_DEMO"] = "1"
+# A developer's backend/.env may turn sign-in off; the suite always tests with it on.
+os.environ["TS_AUTH_DISABLED"] = "0"
 # Run the suite against PostgreSQL with TS_TEST_DATABASE_URL=postgresql://... (the database is wiped).
 if os.environ.get("TS_TEST_DATABASE_URL"):
     os.environ["TS_DATABASE_URL"] = os.environ["TS_TEST_DATABASE_URL"]
