@@ -1,0 +1,97 @@
+{
+ "capability_classifier": {
+  "model": "capability classifier: TF-IDF (word 1-2-grams + char_wb 3-5-grams) -> multinomial logistic regression (C=8, balanced)",
+  "input": "one text line (lead-in phrases like 'Providing and installation of' stripped)",
+  "output": "one of 14 capability classes",
+  "features": {
+   "word_ngram_tfidf": 17612,
+   "char_ngram_tfidf": 24927,
+   "total": 42539
+  },
+  "train_rows": {
+   "cpv": 9454,
+   "indian_labelled": 53,
+   "indian_sample_weight": 8.0
+  },
+  "test_rows": {
+   "indian_scope_lines": 81,
+   "notices": 47
+  },
+  "train_label_counts": {
+   "other_goods_services": 3829,
+   "electrical": 401,
+   "vehicles_equipment": 571,
+   "ict_software": 854,
+   "telecom_networks": 235,
+   "medical_lab": 641,
+   "signalling_control": 84,
+   "instrumentation_sensors": 316,
+   "mechanical_hvac_plumbing": 466,
+   "industrial_machinery": 235,
+   "civil_works": 825,
+   "structural_fabrication": 213,
+   "operation_maintenance": 427,
+   "consultancy_design": 410
+  },
+  "test_label_counts": {
+   "civil_works": 41,
+   "ict_software": 3,
+   "electrical": 2,
+   "telecom_networks": 1,
+   "industrial_machinery": 12,
+   "consultancy_design": 1,
+   "mechanical_hvac_plumbing": 10,
+   "vehicles_equipment": 8,
+   "other_goods_services": 1,
+   "structural_fabrication": 2
+  },
+  "test_accuracy": 0.84
+ },
+ "competition_model": {
+  "model": "competition model: HistGradientBoostingRegressor, Poisson loss (max_iter 300, lr 0.06, 31 leaves, min 80 per leaf)",
+  "input_features": 15,
+  "feature_columns": [
+   "log10_value_inr_cr",
+   "cap_civil_works",
+   "cap_electrical",
+   "cap_signalling_control",
+   "cap_instrumentation_sensors",
+   "cap_ict_software",
+   "cap_telecom_networks",
+   "cap_mechanical_hvac_plumbing",
+   "cap_industrial_machinery",
+   "cap_structural_fabrication",
+   "cap_consultancy_design",
+   "cap_operation_maintenance",
+   "cap_vehicles_equipment",
+   "cap_medical_lab",
+   "cap_other_goods_services"
+  ],
+  "target": "number of bids received on the lot",
+  "rows": 92438,
+  "train_rows": 78268,
+  "test_rows": 14170,
+  "split": "by time: train = lots from 2019-2021, test = lots from 2022 onwards",
+  "mean_bids": {
+   "train": 2.615,
+   "test": 1.979
+  },
+  "years": {
+   "2019": 24610,
+   "2020": 23975,
+   "2021": 29683,
+   "2022": 14166,
+   "2023": 4
+  },
+  "metrics": {
+   "train_rows": 78268,
+   "test_rows": 14170,
+   "split": "time: train 2019-2021, test 2022+",
+   "poisson_deviance": 0.6907,
+   "poisson_deviance_baseline": 0.7008,
+   "mae": 1.0558,
+   "mae_baseline": 1.064,
+   "mean_bidders_test": 1.979
+  }
+ }
+}

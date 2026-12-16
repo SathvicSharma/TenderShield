@@ -1,109 +1,99 @@
 /*
- * TenderShield Nexus design tokens.
- * Direction: "forensic ledger" - neutral canvas, black text, deep navy brand,
- * IBM Plex type, and a muted semantic palette for evidence states.
+ * TenderShield design tokens.
+ *
+ * Restrained and institutional: cool neutral greys, one deep navy for brand and actions, and a
+ * fixed set of muted status hues (red, amber, blue, green, slate) used only for evidence states.
+ * Colour carries meaning, never decoration. No violet anywhere.
  */
 :root {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Raw palette */
+  --c-white: #ffffff;
+  --c-ink: #101828;
+  --c-navy: #1b3a5c;
+  --c-navy-600: #24507d;
+  --c-navy-50: #eef3f8;
+  --c-red: #b42318;
+  --c-amber: #b54708;
+  --c-blue: #175cd3;
+  --c-green: #067647;
+  --c-slate: #475467;
+
+  /* Kept for components that still name the old palette roles. */
+  --c-primary: var(--c-navy);
+  --c-base: #f5f6f8;
+  --c-alert: var(--c-red);
+  --c-night: #0f1b2a;
+  --c-saffron: var(--c-amber);
+
+  --font-sans: "Inter Tight Variable", "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Surfaces */
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --surface-2: #f8f9fb;
-  --surface-3: #eceff4;
-  --chrome: #14233c;
-  --chrome-2: #1f3354;
+  --bg: #f5f6f8;
+  --surface: var(--c-white);
+  --surface-2: #f9fafb;
+  --surface-3: #eef0f3;
+  --chrome: var(--c-white);
+  --chrome-2: #f2f4f7;
 
-  /* Ink: body text is black; lighter steps are reserved for secondary labels */
-  --ink: #000000;
-  --ink-2: #1f2328;
-  --ink-3: #555b66;
-  --ink-inverse: #ffffff;
+  /* Ink */
+  --ink: var(--c-ink);
+  --ink-2: #344054;
+  --ink-3: #667085;
+  --ink-inverse: var(--c-white);
 
   /* Lines */
-  --line: #dde2ea;
-  --line-strong: #c3cad6;
+  --line: #e4e7ec;
+  --line-strong: #d0d5dd;
 
-  /* Brand + interaction: deep navy with a steel-blue accent */
-  --brand: #1f3a68;
-  --brand-soft: #e3e9f3;
-  --accent: #245a8d;
-  --accent-soft: #e2ecf5;
-  --focus: #245a8d;
+  /* Brand + interaction */
+  --brand: var(--c-navy);
+  --brand-2: var(--c-navy-600);
+  --brand-soft: var(--c-navy-50);
+  --accent: var(--c-navy-600);
+  --accent-soft: var(--c-navy-50);
+  --saffron: var(--c-amber);
+  --saffron-soft: #fef6ee;
+  --focus: #2e6fb0;
 
-  /* Evidence semantics: muted, print-safe tones */
-  --high: #9b2c2c;
-  --high-soft: #f5e4e3;
-  --medium: #9a5a1e;
-  --medium-soft: #f4eadf;
-  --low: #4a5a73;
-  --low-soft: #e7ebf1;
-  --pass: #1f6b47;
-  --pass-soft: #e1efe7;
-  --fail: #a12626;
-  --fail-soft: #f6e2e1;
-  --unknown: #5a3f8c;
-  --unknown-soft: #ebe6f4;
-  --na: #767b84;
-  --na-soft: #eceef1;
+  /* Evidence / status semantics: one hue each */
+  --high: var(--c-red);
+  --high-soft: #fef3f2;
+  --medium: var(--c-amber);
+  --medium-soft: #fffaeb;
+  --low: var(--c-blue);
+  --low-soft: #eff8ff;
+  --pass: var(--c-green);
+  --pass-soft: #ecfdf3;
+  --fail: var(--c-red);
+  --fail-soft: #fef3f2;
+  --unknown: var(--c-slate);
+  --unknown-soft: #f2f4f7;
+  --na: #98a2b3;
+  --na-soft: #f9fafb;
 
   /* Evidence families */
-  --fam-corporate: #1f4e8c;
-  --fam-behavioural: #9a5a1e;
-  --fam-document: #1d6b6b;
-  --fam-model: #5a3f8c;
+  --fam-corporate: var(--c-navy-600);
+  --fam-behavioural: var(--c-red);
+  --fam-document: var(--c-slate);
+  --fam-model: var(--c-amber);
 
   /* Geometry */
   --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 0 rgba(20, 24, 33, 0.04), 0 1px 2px rgba(20, 24, 33, 0.06);
-  --shadow: 0 1px 0 rgba(20, 24, 33, 0.04), 0 6px 20px -8px rgba(20, 24, 33, 0.16);
-  --shadow-lg: 0 24px 60px -20px rgba(16, 24, 38, 0.35);
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 12px 24px -6px rgb(16 24 40 / 0.1), 0 4px 8px -4px rgb(16 24 40 / 0.05);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --sidebar-w: 248px;
-  --side-col: 400px;
-  --gutter: 28px;
+  --side-col: 380px;
+  --gutter: 32px;
   color-scheme: light;
-}
-
-:root[data-theme="dark"] {
-  --bg: #0e131b;
-  --surface: #151c27;
-  --surface-2: #19212e;
-  --surface-3: #202a39;
-  --chrome: #0a0f17;
-  --chrome-2: #1a2537;
-  --ink: #eef1f5;
-  --ink-2: #c9cfd9;
-  --ink-3: #939bab;
-  --line: #263245;
-  --line-strong: #35435b;
-  --brand: #8ea8cf;
-  --brand-soft: #1c2a42;
-  --accent: #8ea8cf;
-  --accent-soft: #1c2a42;
-  --focus: #8ea8cf;
-  --high: #d9776b;
-  --high-soft: #3a1c19;
-  --medium: #d09a62;
-  --medium-soft: #36291a;
-  --low: #9fb0cc;
-  --low-soft: #1f2837;
-  --pass: #6fb28c;
-  --pass-soft: #16301f;
-  --fail: #dc7770;
-  --fail-soft: #3a1a18;
-  --unknown: #a896d3;
-  --unknown-soft: #261f3d;
-  --na: #8c919a;
-  --na-soft: #222833;
-  --fam-corporate: #8ea8cf;
-  --fam-behavioural: #d09a62;
-  --fam-document: #6fb0ad;
-  --fam-model: #a896d3;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.6);
-  color-scheme: dark;
 }

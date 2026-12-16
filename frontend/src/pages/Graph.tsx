@@ -8,9 +8,18 @@ import type { GraphNode, GraphView, RelationshipPath } from "../api/types";
 import { ErrorCard, NotLoaded } from "../components/NotLoaded";
 import { Badge, Button, Card, LevelBadge, LoadingBlock, PageHead, Switch } from "../components/ui";
 import { humanize } from "../lib/format";
-import { isNotLoaded, TID, useFindings, useGraph, useTender } from "../lib/hooks";
+import { isNotLoaded, useTid, useFindings, useGraph, useTender } from "../lib/hooks";
 
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+// Tokens are color-mix() expressions, which Cytoscape cannot parse; resolve them to rgb() via a probe element.
+const cssVar = (name: string) => {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${name})`;
+  probe.style.display = "none";
+  document.body.appendChild(probe);
+  const value = getComputedStyle(probe).color;
+  probe.remove();
+  return value || "#1b1b1b";
+};
 
 type Toggles = { tenders: boolean; documents: boolean; contacts: boolean };
 
@@ -74,8 +83,8 @@ function style(): cytoscape.StylesheetJson {
         shape: "round-rectangle",
         width: 58,
         height: 34,
-        "background-color": cssVar("--chrome"),
-        color: "#fff",
+        "background-color": cssVar("--brand"),
+        color: "#ffffff",
         "text-valign": "center",
         "text-margin-y": 0,
         "font-size": 11,
@@ -134,6 +143,7 @@ function style(): cytoscape.StylesheetJson {
 }
 
 export function GraphPage() {
+  const TID = useTid();
   const graph = useGraph();
   const tender = useTender();
   const findings = useFindings();
@@ -188,11 +198,7 @@ export function GraphPage() {
     setPaths(null);
     const focus = params.get("focus");
     if (focus) cy.getElementById(`vendor:${focus}`).emit("tap");
-    // Node and edge colours come from CSS tokens, so restyle when the theme toggles.
-    const themeWatch = new MutationObserver(() => cy.style(style()));
-    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
-      themeWatch.disconnect();
       cy.destroy();
     };
   }, [graph.data, toggles, levels, params]);
@@ -239,7 +245,7 @@ export function GraphPage() {
         <div className="stack">
           <div className="row row--between">
             <div className="graph-legend">
-              <span><span className="graph-legend__shape" style={{ background: "var(--chrome)", borderRadius: 3, outline: "1px solid var(--line-strong)" }} />Vendor</span>
+              <span><span className="graph-legend__shape" style={{ background: "var(--brand)", borderRadius: 3 }} />Vendor</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-corporate)", borderRadius: "50%" }} />Director</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-document)", transform: "rotate(45deg) scale(.8)" }} />Address</span>
               <span><span className="graph-legend__shape" style={{ background: "var(--fam-behavioural)", height: 4 }} />Co-bidding</span>

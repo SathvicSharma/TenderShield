@@ -250,7 +250,7 @@ export function Compliance() {
                               title={c.reason}
                             >
                               {ICON[c.result]}
-                              {c.result === "NOT_APPLICABLE" ? "N/A" : c.result === "UNKNOWN" ? "?" : ""}
+                              {c.result === "NOT_APPLICABLE" ? "N/A" : c.result === "UNKNOWN" ? "Unknown" : ""}
                             </button>
                           </td>
                         );
