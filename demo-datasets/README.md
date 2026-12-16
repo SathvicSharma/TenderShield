@@ -37,8 +37,9 @@ After uploading the Ukai Dam PDF, open **Restructuring plan**, choose **BOQ (CSV
 this file and click **Re-run restructuring**. Component values then come from the BOQ instead of
 being estimated.
 
-Item 3 (CCTV, fire safety and boom barriers) has no amount. The notice prints its cost as
-"23,75,36,70.40", which cannot be read as one number, so the row is left blank rather than guessed.
+Item 3 (CCTV, fire safety and boom barriers) is printed in the notice as "23,75,36,70.40", with broken
+digit grouping. The file uses ₹2.38 cr (23,753,670.40), the reading TenderShield made in the real-data
+check, which also makes the seven works add up to the ₹46.84 cr total reported there.
 
 ## 4. Bidders
 
